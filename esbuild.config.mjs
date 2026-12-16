@@ -52,7 +52,10 @@ const define = [
 ].reduce((prev, current) => {
 	prev[`process.env.${current}`] = JSON.stringify(process.env[current])
 	return prev
-}, {})
+}, {
+	// esbuild only sets this by itself when `minify` is on; without it, React's development build gets bundled
+	'process.env.NODE_ENV': prod ? '"production"' : '"development"',
+})
 
 esbuild.build({
 	banner: {
@@ -82,6 +85,9 @@ esbuild.build({
 	sourcemap: prod ? false : 'inline',
 	treeShaking: true,
 	outfile: 'main.js',
-	minify: prod,
+	// Not `minify`: it also shortens identifiers, and Microsoft Defender takes several times longer to scan
+	// a main.js with shortened identifiers, which slows Obsidian's first start after a reboot on Windows.
+	minifyWhitespace: prod,
+	minifySyntax: prod,
 	define,
 }).catch(() => process.exit(1));
